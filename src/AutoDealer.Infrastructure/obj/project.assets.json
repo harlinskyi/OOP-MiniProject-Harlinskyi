@@ -1,11 +1,49 @@
 {
   "version": 3,
   "targets": {
-    "net10.0": {}
+    "net10.0": {
+      "AutoDealer.Application/1.0.0": {
+        "type": "project",
+        "framework": ".NETCoreApp,Version=v10.0",
+        "dependencies": {
+          "AutoDealer.Domain": "1.0.0"
+        },
+        "compile": {
+          "bin/placeholder/AutoDealer.Application.dll": {}
+        },
+        "runtime": {
+          "bin/placeholder/AutoDealer.Application.dll": {}
+        }
+      },
+      "AutoDealer.Domain/1.0.0": {
+        "type": "project",
+        "framework": ".NETCoreApp,Version=v10.0",
+        "compile": {
+          "bin/placeholder/AutoDealer.Domain.dll": {}
+        },
+        "runtime": {
+          "bin/placeholder/AutoDealer.Domain.dll": {}
+        }
+      }
+    }
   },
-  "libraries": {},
+  "libraries": {
+    "AutoDealer.Application/1.0.0": {
+      "type": "project",
+      "path": "../AutoDealer.Application/AutoDealer.Application.csproj",
+      "msbuildProject": "../AutoDealer.Application/AutoDealer.Application.csproj"
+    },
+    "AutoDealer.Domain/1.0.0": {
+      "type": "project",
+      "path": "../AutoDealer.Domain/AutoDealer.Domain.csproj",
+      "msbuildProject": "../AutoDealer.Domain/AutoDealer.Domain.csproj"
+    }
+  },
   "projectFileDependencyGroups": {
-    "net10.0": []
+    "net10.0": [
+      "AutoDealer.Application >= 1.0.0",
+      "AutoDealer.Domain >= 1.0.0"
+    ]
   },
   "packageFolders": {
     "C:\\Users\\Kiril\\.nuget\\packages\\": {},
@@ -38,7 +76,14 @@
       "frameworks": {
         "net10.0": {
           "targetAlias": "net10.0",
-          "projectReferences": {}
+          "projectReferences": {
+            "D:\\Projects\\OOP-MiniProject-Harlinskyi\\src\\AutoDealer.Application\\AutoDealer.Application.csproj": {
+              "projectPath": "D:\\Projects\\OOP-MiniProject-Harlinskyi\\src\\AutoDealer.Application\\AutoDealer.Application.csproj"
+            },
+            "D:\\Projects\\OOP-MiniProject-Harlinskyi\\src\\AutoDealer.Domain\\AutoDealer.Domain.csproj": {
+              "projectPath": "D:\\Projects\\OOP-MiniProject-Harlinskyi\\src\\AutoDealer.Domain\\AutoDealer.Domain.csproj"
+            }
+          }
         }
       },
       "warningProperties": {
