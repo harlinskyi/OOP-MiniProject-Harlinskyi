@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AutoDealer.Application/AutoDealer.Application.csproj" />
+    <Project Path="src/AutoDealer.Console/AutoDealer.Console.csproj" />
+    <Project Path="src/AutoDealer.Domain/AutoDealer.Domain.csproj" />
+    <Project Path="src/AutoDealer.Infrastructure/AutoDealer.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AutoDealer.Tests/AutoDealer.Tests.csproj" />
+  </Folder>
+</Solution>
