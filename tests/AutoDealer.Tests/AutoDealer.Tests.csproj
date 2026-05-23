@@ -21,6 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\AutoDealer.Domain\AutoDealer.Domain.csproj" />
     <ProjectReference Include="..\..\src\AutoDealer.Application\AutoDealer.Application.csproj" />
+    <ProjectReference Include="..\..\src\AutoDealer.Infrastructure\AutoDealer.Infrastructure.csproj" />
   </ItemGroup>
 
 </Project>

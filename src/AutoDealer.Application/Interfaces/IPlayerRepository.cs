@@ -4,6 +4,8 @@ namespace AutoDealer.Application;
 
 public interface IPlayerRepository
 {
-    Player? GetById(Guid id);
-    void Save(Player player);
+    Task<Player?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<IReadOnlyCollection<Player>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task SaveAsync(Player player, CancellationToken cancellationToken = default);
+    Task<IReadOnlyCollection<Player>> LoadAsync(CancellationToken cancellationToken = default);
 }

@@ -8,7 +8,7 @@ namespace AutoDealer.ConsoleApp.UI
 {
     public static class RaceController
     {
-        public static void Execute(Player player, GameEngineService service)
+        public static async Task ExecuteAsync(Player player, GameEngineService service, CancellationToken cancellationToken = default)
         {
             var vehicles = player.Garage.ToList();
             if (!vehicles.Any())
@@ -26,15 +26,16 @@ namespace AutoDealer.ConsoleApp.UI
 
             Console.ForegroundColor = ConsoleColor.DarkGray;
             Console.WriteLine("\n3... 2... 1... СТАРТ! 🏁");
-            System.Threading.Thread.Sleep(1000); // Ефект очікування заїзду
+            await Task.Delay(1000, cancellationToken);
 
-            if (service.TryParticipateInRace(player.Id, selectedVehicle.Id, out decimal prize, out string msg))
+            var result = await service.TryParticipateInRaceAsync(player.Id, selectedVehicle.Id, cancellationToken);
+            if (result.IsSuccess)
             {
-                ConsoleRenderer.ShowSuccess($"{msg}\nВи заробили: +{prize:N2} грн!");
+                ConsoleRenderer.ShowSuccess($"{result.Message}\nВи заробили: +{result.PrizeEarned:N2} грн!");
             }
             else
             {
-                ConsoleRenderer.ShowError(msg);
+                ConsoleRenderer.ShowError(result.Message);
             }
 
             UpgradeView.WaitForNavigation();

@@ -416,6 +416,20 @@
         "runtime": {
           "bin/placeholder/AutoDealer.Domain.dll": {}
         }
+      },
+      "AutoDealer.Infrastructure/1.0.0": {
+        "type": "project",
+        "framework": ".NETCoreApp,Version=v10.0",
+        "dependencies": {
+          "AutoDealer.Application": "1.0.0",
+          "AutoDealer.Domain": "1.0.0"
+        },
+        "compile": {
+          "bin/placeholder/AutoDealer.Infrastructure.dll": {}
+        },
+        "runtime": {
+          "bin/placeholder/AutoDealer.Infrastructure.dll": {}
+        }
       }
     }
   },
@@ -936,12 +950,18 @@
       "type": "project",
       "path": "../../src/AutoDealer.Domain/AutoDealer.Domain.csproj",
       "msbuildProject": "../../src/AutoDealer.Domain/AutoDealer.Domain.csproj"
+    },
+    "AutoDealer.Infrastructure/1.0.0": {
+      "type": "project",
+      "path": "../../src/AutoDealer.Infrastructure/AutoDealer.Infrastructure.csproj",
+      "msbuildProject": "../../src/AutoDealer.Infrastructure/AutoDealer.Infrastructure.csproj"
     }
   },
   "projectFileDependencyGroups": {
     "net10.0": [
       "AutoDealer.Application >= 1.0.0",
       "AutoDealer.Domain >= 1.0.0",
+      "AutoDealer.Infrastructure >= 1.0.0",
       "Microsoft.NET.Test.Sdk >= 17.14.1",
       "coverlet.collector >= 6.0.4",
       "xunit >= 2.9.3",
@@ -985,6 +1005,9 @@
             },
             "D:\\Projects\\OOP-MiniProject-Harlinskyi\\src\\AutoDealer.Domain\\AutoDealer.Domain.csproj": {
               "projectPath": "D:\\Projects\\OOP-MiniProject-Harlinskyi\\src\\AutoDealer.Domain\\AutoDealer.Domain.csproj"
+            },
+            "D:\\Projects\\OOP-MiniProject-Harlinskyi\\src\\AutoDealer.Infrastructure\\AutoDealer.Infrastructure.csproj": {
+              "projectPath": "D:\\Projects\\OOP-MiniProject-Harlinskyi\\src\\AutoDealer.Infrastructure\\AutoDealer.Infrastructure.csproj"
             }
           }
         }

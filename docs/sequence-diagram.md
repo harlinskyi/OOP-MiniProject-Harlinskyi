@@ -1,50 +1,32 @@
+```mermaid
 sequenceDiagram
+	autonumber
+	actor User as Console UI
+	participant Service as GameEngineService
+	participant Repo as InMemoryPlayerRepository(JSON)
+	participant Player as Player
+	participant Vehicle as Vehicle
+	participant Factory as RaceRewardStrategyFactory
+	participant Strategy as IRaceRewardStrategy
 
-&#x20;   autonumber
+	User->>Service: TryParticipateInRaceAsync(playerId, vehicleId)
+	Service->>Repo: GetByIdAsync(playerId)
+	Repo-->>Service: Player
+	Service->>Player: SpendMoney(entryFee)
+	Service->>Factory: Resolve(vehicle)
+	Factory-->>Service: strategy
+	Service->>Strategy: CalculatePrize(vehicle)
+	Strategy-->>Service: prize
+	Service->>Player: EarnMoney(prize)
+	Service->>Player: RegisterRaceCompleted()
+	Service->>Repo: SaveAsync(player)
+	Repo->>Repo: Serialize JSON to players.json
+	Repo-->>Service: OK
+	Service-->>User: Result(prize, message)
 
-&#x20;   actor User as Консольний Інтерфейс
-
-&#x20;   participant Service as GameEngineService (Application)
-
-&#x20;   participant Repo as InMemoryPlayerRepository (Infrastructure)
-
-&#x20;   participant Domain as Player (Domain.Model)
-
-&#x20;   participant Car as Vehicle (Domain.Model)
-
-
-
-&#x20;   User->>Service: UpgradePlayerVehicle(playerId, vehicleId, partDto)
-
-&#x20;   Service->>Repo: GetById(playerId)
-
-&#x20;   Repo-->>Service: Player Object
-
-&#x20;   
-
-&#x20;   Service->>Domain: AddPartToVehicle(vehicleId, part)
-
-&#x20;   activate Domain
-
-&#x20;   Domain->>Domain: Знайти авто в гаражі
-
-&#x20;   Domain->>Car: InstallPart(part)
-
-&#x20;   activate Car
-
-&#x20;   Note over Car: Перевірка інваріантів<br/>(чи сумісна деталь, чи не дублікат)
-
-&#x20;   Car-->>Domain: Успішно встановлено
-
-&#x20;   deactivate Car
-
-&#x20;   Domain-->>Service: Операція успішна
-
-&#x20;   deactivate Domain
-
-&#x20;   
-
-&#x20;   Service->>Repo: Save(player)
-
-&#x20;   Service-->>User: Результат: Авто оновлено, нова вартість порахована
-
+	User->>Service: TryUpgradeVehicleAsync(...)
+	Service->>Vehicle: InstallPart(part)
+	Note over Vehicle: Перевірка сумісності, дублікатів і ліміту деталей
+	Service->>Repo: SaveAsync(player)
+	Service-->>User: Success/Failure
+```

@@ -5,67 +5,128 @@ namespace AutoDealer.Application;
 public class GameEngineService
 {
     private readonly IPlayerRepository _playerRepository;
+    private readonly RaceRewardStrategyFactory _raceRewardStrategyFactory;
 
-    public GameEngineService(IPlayerRepository playerRepository) // DI [cite: 14]
+    private const decimal RaceEntryFee = 1000m;
+    private const decimal SellCommissionRate = 0.07m;
+    private const decimal SellMinBasePriceRate = 0.40m;
+    private const decimal LoyaltyDiscountRate = 0.10m;
+
+    public GameEngineService(
+        IPlayerRepository playerRepository,
+        RaceRewardStrategyFactory raceRewardStrategyFactory)
     {
         _playerRepository = playerRepository;
+        _raceRewardStrategyFactory = raceRewardStrategyFactory;
     }
 
-    public bool TryUpgradeVehicle(Guid playerId, Guid vehicleId, string partName, decimal cost, decimal multiplier, out string message)
+    public async Task LoadPlayersAsync(CancellationToken cancellationToken = default)
     {
-        var player = _playerRepository.GetById(playerId);
+        await _playerRepository.LoadAsync(cancellationToken);
+    }
+
+    public async Task<(bool IsSuccess, string Message)> TryUpgradeVehicleAsync(
+        Guid playerId,
+        Guid vehicleId,
+        string partName,
+        decimal cost,
+        decimal multiplier,
+        CancellationToken cancellationToken = default)
+    {
+        var player = await _playerRepository.GetByIdAsync(playerId, cancellationToken);
         if (player == null)
         {
-            message = "Гравця не знайдено.";
-            return false;
+            return (false, "Гравця не знайдено.");
         }
 
         try
         {
-            var part = new Part(partName, cost, multiplier);
-            player.UpgradeVehicle(vehicleId, part);
-            _playerRepository.Save(player);
+            var vehicle = player.Garage.FirstOrDefault(v => v.Id == vehicleId);
+            if (vehicle == null)
+            {
+                return (false, "Автомобіль не знайдено в гаражі.");
+            }
 
-            message = $"Модифікацію успішно встановлено! Поточний баланс гравця: {player.Balance} грн.";
-            return true;
+            if (multiplier >= 1.5m && vehicle.GetPerformanceScore() < 2.5)
+            {
+                return (false, "Преміум-деталі доступні лише для авто з продуктивністю від 2.5.");
+            }
+
+            var discount = player.RacesCompleted >= 3 ? LoyaltyDiscountRate : 0m;
+            var part = new Part(partName, cost, multiplier);
+            player.UpgradeVehicle(vehicleId, part, discount);
+            await _playerRepository.SaveAsync(player, cancellationToken);
+
+            var discountMessage = discount > 0 ? " (знижка лояльності 10%)" : string.Empty;
+            return (true, $"Модифікацію успішно встановлено{discountMessage}. Поточний баланс гравця: {player.Balance:N2} грн.");
         }
         catch (Exception ex)
         {
-            message = $"Помилка модифікації: {ex.Message}";
-            return false;
+            return (false, $"Помилка модифікації: {ex.Message}");
         }
     }
 
-    public bool TryParticipateInRace(Guid playerId, Guid vehicleId, out decimal prizeEarned, out string message)
+    public async Task<(bool IsSuccess, decimal PrizeEarned, string Message)> TryParticipateInRaceAsync(
+        Guid playerId,
+        Guid vehicleId,
+        CancellationToken cancellationToken = default)
     {
-        prizeEarned = 0;
-        var player = _playerRepository.GetById(playerId);
+        var player = await _playerRepository.GetByIdAsync(playerId, cancellationToken);
         if (player == null)
         {
-            message = "Гравця не знайдено.";
-            return false;
+            return (false, 0m, "Гравця не знайдено.");
         }
 
         var vehicle = player.Garage.FirstOrDefault(v => v.Id == vehicleId);
         if (vehicle == null)
         {
-            message = "Автомобіль не знайдено в гаражі.";
-            return false;
+            return (false, 0m, "Автомобіль не знайдено в гаражі.");
         }
 
-        double score = vehicle.GetPerformanceScore();
+        try
+        {
+            player.SpendMoney(RaceEntryFee);
+        }
+        catch (Exception ex)
+        {
+            return (false, 0m, $"Неможливо оплатити внесок на заїзд ({RaceEntryFee:N2} грн): {ex.Message}");
+        }
 
-        var random = new Random();
-        decimal basePrize = 20000m;
-        decimal multiplier = (decimal)(random.NextDouble() * (1.5 - 0.5) + 0.5);
+        var strategy = _raceRewardStrategyFactory.Resolve(vehicle);
+        var prizeEarned = strategy.CalculatePrize(vehicle);
 
-        prizeEarned = Math.Round(basePrize * (decimal)score * multiplier, 2);
-
-        // Зараховуємо кошти гравцю
         player.EarnMoney(prizeEarned);
-        _playerRepository.Save(player);
+        player.RegisterRaceCompleted();
+        await _playerRepository.SaveAsync(player, cancellationToken);
 
-        message = $"Заїзд завершено! Завдяки потужності {vehicle.Model} ви посіли призове місце.";
-        return true;
+        return (true, prizeEarned, $"Заїзд завершено! Внесок: {RaceEntryFee:N2} грн. Поточний баланс: {player.Balance:N2} грн.");
+    }
+
+    public async Task<(bool IsSuccess, decimal Earned, string Message)> TrySellVehicleAsync(
+        Guid playerId,
+        Guid vehicleId,
+        CancellationToken cancellationToken = default)
+    {
+        var player = await _playerRepository.GetByIdAsync(playerId, cancellationToken);
+        if (player == null)
+        {
+            return (false, 0m, "Гравця не знайдено.");
+        }
+
+        var vehicle = player.Garage.FirstOrDefault(v => v.Id == vehicleId);
+        if (vehicle == null)
+        {
+            return (false, 0m, "Автомобіль не знайдено в гаражі.");
+        }
+
+        var gross = vehicle.CalculateMarketValue();
+        var net = decimal.Round(gross * (1 - SellCommissionRate), 2, MidpointRounding.AwayFromZero);
+        var minimum = decimal.Round(vehicle.BasePrice * SellMinBasePriceRate, 2, MidpointRounding.AwayFromZero);
+        var finalAmount = Math.Max(net, minimum);
+
+        player.SellVehicle(vehicleId, finalAmount);
+        await _playerRepository.SaveAsync(player, cancellationToken);
+
+        return (true, finalAmount, $"Авто продано. Комісія: {SellCommissionRate:P0}. Виплата: {finalAmount:N2} грн.");
     }
 }

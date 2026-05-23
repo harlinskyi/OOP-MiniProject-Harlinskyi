@@ -4,22 +4,24 @@ public class IceVehicle : Vehicle
 {
     public int EngineVolumeCc { get; }
 
-    public IceVehicle(string model, decimal basePrice, int engineVolumeCc) : base(model, basePrice)
+    public IceVehicle(string model, decimal basePrice, int engineVolumeCc, Guid? id = null) : base(model, basePrice, id)
     {
         if (engineVolumeCc <= 0) throw new ArgumentException("Об'єм двигуна має бути додатним.");
         EngineVolumeCc = engineVolumeCc;
     }
 
+    protected override bool CanInstallPart(string partName)
+    {
+        return !partName.Contains("батарея", StringComparison.OrdinalIgnoreCase);
+    }
+
     public override decimal CalculateMarketValue()
     {
-        // Розрахунок вартості ДВЗ авто на основі об'єму та встановлених деталей
-        decimal partsBonus = InstalledParts.Sum(p => p.Cost * p.ValueMultiplier);
-        return BasePrice + partsBonus + (EngineVolumeCc * 0.1m);
+        return BasePrice + CalculateTuningValue() + (EngineVolumeCc * 0.1m);
     }
 
     public override double GetPerformanceScore()
     {
-        // Базовий бал від об'єму двигуна + бонус від кожної встановленої деталі
         double partsBonus = InstalledParts.Count * 1.5;
         return (EngineVolumeCc / 1000.0) + partsBonus;
     }
