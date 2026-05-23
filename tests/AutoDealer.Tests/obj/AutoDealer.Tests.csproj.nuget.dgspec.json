@@ -1096,6 +1096,10 @@
               "target": "Package",
               "version": "[6.0.4, )"
             },
+            "coverlet.msbuild": {
+              "target": "Package",
+              "version": "[6.0.4, )"
+            },
             "xunit": {
               "target": "Package",
               "version": "[2.9.3, )"

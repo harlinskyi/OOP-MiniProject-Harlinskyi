@@ -6,6 +6,9 @@ namespace AutoDealer.Infrastructure.Persistence
 {
     public class InMemoryPlayerRepository : IPlayerRepository
     {
+        private const int MaxIoRetryAttempts = 3;
+        private static readonly TimeSpan RetryDelay = TimeSpan.FromMilliseconds(50);
+
         private readonly Dictionary<Guid, Player> _storage = new();
         private readonly string _filePath;
         private readonly SemaphoreSlim _sync = new(1, 1);
@@ -43,8 +46,12 @@ namespace AutoDealer.Infrastructure.Persistence
                     return Array.Empty<Player>();
                 }
 
-                await using var stream = File.OpenRead(_filePath);
-                var payload = await JsonSerializer.DeserializeAsync<List<PlayerDto>>(stream, cancellationToken: cancellationToken);
+                var payload = await ExecuteWithIoRetryAsync(async () =>
+                {
+                    await using var stream = File.OpenRead(_filePath);
+                    return await JsonSerializer.DeserializeAsync<List<PlayerDto>>(stream, cancellationToken: cancellationToken);
+                }, cancellationToken);
+
                 if (payload == null)
                 {
                     return Array.Empty<Player>();
@@ -80,14 +87,45 @@ namespace AutoDealer.Infrastructure.Persistence
                     Directory.CreateDirectory(directoryPath);
                 }
 
-                await using var stream = File.Create(_filePath);
                 var payload = _storage.Values.Select(MapToDto).ToList();
-                await JsonSerializer.SerializeAsync(stream, payload, new JsonSerializerOptions { WriteIndented = true }, cancellationToken);
+
+                await ExecuteWithIoRetryAsync(async () =>
+                {
+                    await using var stream = File.Create(_filePath);
+                    await JsonSerializer.SerializeAsync(stream, payload, new JsonSerializerOptions { WriteIndented = true }, cancellationToken);
+                    return true;
+                }, cancellationToken);
             }
             finally
             {
                 _sync.Release();
             }
+        }
+
+        private static async Task<T> ExecuteWithIoRetryAsync<T>(Func<Task<T>> action, CancellationToken cancellationToken)
+        {
+            IOException? lastException = null;
+
+            for (var attempt = 1; attempt <= MaxIoRetryAttempts; attempt++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                try
+                {
+                    return await action();
+                }
+                catch (IOException ex) when (attempt < MaxIoRetryAttempts)
+                {
+                    lastException = ex;
+                    await Task.Delay(RetryDelay, cancellationToken);
+                }
+                catch (UnauthorizedAccessException ex) when (attempt < MaxIoRetryAttempts)
+                {
+                    lastException = new IOException("Недостатньо прав доступу до файлу.", ex);
+                    await Task.Delay(RetryDelay, cancellationToken);
+                }
+            }
+
+            throw lastException ?? new IOException("Помилка доступу до файлу persistence.");
         }
 
         private static PlayerDto MapToDto(Player player)

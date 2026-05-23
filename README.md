@@ -2,14 +2,16 @@
 
 Консольний міні-проєкт з ООП (Clean Architecture) для симуляції авторинку.
 
-## Поточний стан (Lab 35)
+## Поточний стан (Lab 35 + Lab 36)
 
 - Реалізовано 3 use case: тюнінг, перегони, продаж авто.
 - Додано 5+ бізнес-правил (сумісність деталей, ліміти, внесок, знижка, комісія).
 - Реалізовано persistence у JSON через async `SaveAsync`/`LoadAsync`.
 - Додано патерн Strategy для розрахунку винагороди за перегони.
 - Додано LINQ-запити та агреговану статистику гаража.
-- Додано unit-тести для нової логіки.
+- Додано Result-based fault handling (`OperationResult`, `OperationResult<T>`).
+- Додано retry для файлового JSON I/O.
+- Розширено unit/integration тестування та coverage quality gate у CI.
 
 ## Структура
 
@@ -31,6 +33,12 @@ dotnet run --project src/AutoDealer.Console/AutoDealer.Console.csproj
 ```bash
 dotnet test
 ```
+
+Деталі стратегії і матриці покриття:
+
+- `docs/test-strategy.md`
+- `docs/test-matrix.md`
+- `TESTING.md`
 
 ## Persistence
 

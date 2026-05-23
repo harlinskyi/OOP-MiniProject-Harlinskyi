@@ -33,10 +33,22 @@ public class GameEngineService
         decimal multiplier,
         CancellationToken cancellationToken = default)
     {
+        var result = await UpgradeVehicleAsync(playerId, vehicleId, partName, cost, multiplier, cancellationToken);
+        return (result.IsSuccess, result.Message);
+    }
+
+    public async Task<OperationResult> UpgradeVehicleAsync(
+        Guid playerId,
+        Guid vehicleId,
+        string partName,
+        decimal cost,
+        decimal multiplier,
+        CancellationToken cancellationToken = default)
+    {
         var player = await _playerRepository.GetByIdAsync(playerId, cancellationToken);
         if (player == null)
         {
-            return (false, "Гравця не знайдено.");
+            return OperationResult.Failure("Гравця не знайдено.");
         }
 
         try
@@ -44,12 +56,12 @@ public class GameEngineService
             var vehicle = player.Garage.FirstOrDefault(v => v.Id == vehicleId);
             if (vehicle == null)
             {
-                return (false, "Автомобіль не знайдено в гаражі.");
+                return OperationResult.Failure("Автомобіль не знайдено в гаражі.");
             }
 
             if (multiplier >= 1.5m && vehicle.GetPerformanceScore() < 2.5)
             {
-                return (false, "Преміум-деталі доступні лише для авто з продуктивністю від 2.5.");
+                return OperationResult.Failure("Преміум-деталі доступні лише для авто з продуктивністю від 2.5.");
             }
 
             var discount = player.RacesCompleted >= 3 ? LoyaltyDiscountRate : 0m;
@@ -58,11 +70,11 @@ public class GameEngineService
             await _playerRepository.SaveAsync(player, cancellationToken);
 
             var discountMessage = discount > 0 ? " (знижка лояльності 10%)" : string.Empty;
-            return (true, $"Модифікацію успішно встановлено{discountMessage}. Поточний баланс гравця: {player.Balance:N2} грн.");
+            return OperationResult.Success($"Модифікацію успішно встановлено{discountMessage}. Поточний баланс гравця: {player.Balance:N2} грн.");
         }
         catch (Exception ex)
         {
-            return (false, $"Помилка модифікації: {ex.Message}");
+            return OperationResult.Failure($"Помилка модифікації: {ex.Message}");
         }
     }
 
@@ -71,16 +83,25 @@ public class GameEngineService
         Guid vehicleId,
         CancellationToken cancellationToken = default)
     {
+        var result = await ParticipateInRaceAsync(playerId, vehicleId, cancellationToken);
+        return (result.IsSuccess, result.Value, result.Message);
+    }
+
+    public async Task<OperationResult<decimal>> ParticipateInRaceAsync(
+        Guid playerId,
+        Guid vehicleId,
+        CancellationToken cancellationToken = default)
+    {
         var player = await _playerRepository.GetByIdAsync(playerId, cancellationToken);
         if (player == null)
         {
-            return (false, 0m, "Гравця не знайдено.");
+            return OperationResult<decimal>.Failure("Гравця не знайдено.");
         }
 
         var vehicle = player.Garage.FirstOrDefault(v => v.Id == vehicleId);
         if (vehicle == null)
         {
-            return (false, 0m, "Автомобіль не знайдено в гаражі.");
+            return OperationResult<decimal>.Failure("Автомобіль не знайдено в гаражі.");
         }
 
         try
@@ -89,7 +110,7 @@ public class GameEngineService
         }
         catch (Exception ex)
         {
-            return (false, 0m, $"Неможливо оплатити внесок на заїзд ({RaceEntryFee:N2} грн): {ex.Message}");
+            return OperationResult<decimal>.Failure($"Неможливо оплатити внесок на заїзд ({RaceEntryFee:N2} грн): {ex.Message}");
         }
 
         var strategy = _raceRewardStrategyFactory.Resolve(vehicle);
@@ -99,7 +120,8 @@ public class GameEngineService
         player.RegisterRaceCompleted();
         await _playerRepository.SaveAsync(player, cancellationToken);
 
-        return (true, prizeEarned, $"Заїзд завершено! Внесок: {RaceEntryFee:N2} грн. Поточний баланс: {player.Balance:N2} грн.");
+        var message = $"Заїзд завершено! Внесок: {RaceEntryFee:N2} грн. Поточний баланс: {player.Balance:N2} грн.";
+        return OperationResult<decimal>.Success(prizeEarned, message);
     }
 
     public async Task<(bool IsSuccess, decimal Earned, string Message)> TrySellVehicleAsync(
@@ -107,16 +129,25 @@ public class GameEngineService
         Guid vehicleId,
         CancellationToken cancellationToken = default)
     {
+        var result = await SellVehicleAsync(playerId, vehicleId, cancellationToken);
+        return (result.IsSuccess, result.Value, result.Message);
+    }
+
+    public async Task<OperationResult<decimal>> SellVehicleAsync(
+        Guid playerId,
+        Guid vehicleId,
+        CancellationToken cancellationToken = default)
+    {
         var player = await _playerRepository.GetByIdAsync(playerId, cancellationToken);
         if (player == null)
         {
-            return (false, 0m, "Гравця не знайдено.");
+            return OperationResult<decimal>.Failure("Гравця не знайдено.");
         }
 
         var vehicle = player.Garage.FirstOrDefault(v => v.Id == vehicleId);
         if (vehicle == null)
         {
-            return (false, 0m, "Автомобіль не знайдено в гаражі.");
+            return OperationResult<decimal>.Failure("Автомобіль не знайдено в гаражі.");
         }
 
         var gross = vehicle.CalculateMarketValue();
@@ -127,6 +158,6 @@ public class GameEngineService
         player.SellVehicle(vehicleId, finalAmount);
         await _playerRepository.SaveAsync(player, cancellationToken);
 
-        return (true, finalAmount, $"Авто продано. Комісія: {SellCommissionRate:P0}. Виплата: {finalAmount:N2} грн.");
+        return OperationResult<decimal>.Success(finalAmount, $"Авто продано. Комісія: {SellCommissionRate:P0}. Виплата: {finalAmount:N2} грн.");
     }
 }
