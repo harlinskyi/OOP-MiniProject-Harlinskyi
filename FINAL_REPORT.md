@@ -46,3 +46,20 @@
 ## 6. Підсумок
 
 Проєкт приведено до релізної готовності Lab 37: код стабілізовано, документацію завершено, CI-перевірки налаштовано, а архітектуру підсилено новими патернами.
+
+## Addendum: Самостійна №29
+
+У межах самостійної роботи реалізовано ланцюжок із 3 залежних розширень:
+
+1. A: Портфельний зріз авто (`GetPortfolioEntriesAsync`).
+2. B: Кандидати на апгрейд на базі A (`GetUpgradeCandidatesAsync`).
+3. C: План реінвестування на базі B (`BuildReinvestmentPlanAsync`).
+
+Кроки A->B->C інтегровані в UI (`QueryController`, пункти 6-8) та покриті тестами в `AutoDealerDomainTests`.
+
+Додані артефакти Сам_29:
+
+- `docs/self-audit.md`
+- `docs/extension-plan.md`
+- `docs/extension-report.md`
+- `docs/defense-checklist.md`

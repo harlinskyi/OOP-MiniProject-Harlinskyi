@@ -181,6 +181,69 @@ public class AutoDealerDomainTests
     }
 
     [Fact]
+    public async Task QueryService_Should_BuildPortfolioEntries_ForPlayerGarage()
+    {
+        var repo = new InMemoryPlayerRepository(Path.GetTempFileName());
+        var player = new Player("Тест", 1500000m);
+        var ice = new IceVehicle("ICE-Portfolio", 200000m, 1800);
+        ice.InstallPart(new Part("Sport Filter", 15000m, 1.2m));
+        var ev = new ElectricVehicle("EV-Portfolio", 260000m, 90);
+
+        player.BuyVehicle(ice);
+        player.BuyVehicle(ev);
+        await repo.SaveAsync(player);
+
+        var service = new GarageQueryService(repo);
+        var portfolio = await service.GetPortfolioEntriesAsync(player.Id);
+
+        Assert.Equal(2, portfolio.Count);
+        Assert.All(portfolio, x => Assert.NotEqual(Guid.Empty, x.VehicleId));
+        Assert.All(portfolio, x => Assert.False(string.IsNullOrWhiteSpace(x.Model)));
+    }
+
+    [Fact]
+    public async Task QueryService_Should_ReturnUpgradeCandidates_BasedOnPortfolio()
+    {
+        var repo = new InMemoryPlayerRepository(Path.GetTempFileName());
+        var player = new Player("Тест", 1800000m);
+        var candidate = new IceVehicle("Candidate-ICE", 220000m, 1400);
+        candidate.InstallPart(new Part("Chip", 20000m, 1.25m));
+        var highPerf = new IceVehicle("HighPerf-ICE", 250000m, 5200);
+
+        player.BuyVehicle(candidate);
+        player.BuyVehicle(highPerf);
+        await repo.SaveAsync(player);
+
+        var service = new GarageQueryService(repo);
+        var candidates = await service.GetUpgradeCandidatesAsync(player.Id, 3);
+
+        Assert.NotEmpty(candidates);
+        Assert.Contains(candidates, x => x.Model == "Candidate-ICE");
+        Assert.DoesNotContain(candidates, x => x.Model == "HighPerf-ICE");
+    }
+
+    [Fact]
+    public async Task QueryService_Should_BuildReinvestmentPlan_FromCandidates()
+    {
+        var repo = new InMemoryPlayerRepository(Path.GetTempFileName());
+        var player = new Player("Тест", 1000000m);
+        var v1 = new IceVehicle("Plan-1", 200000m, 1400);
+        var v2 = new ElectricVehicle("Plan-2", 280000m, 88);
+
+        player.BuyVehicle(v1);
+        player.BuyVehicle(v2);
+        await repo.SaveAsync(player);
+
+        var service = new GarageQueryService(repo);
+        var plan = await service.BuildReinvestmentPlanAsync(player.Id, 0.25m, 2);
+
+        Assert.True(plan.Budget > 0m);
+        Assert.NotEmpty(plan.Recommendations);
+        Assert.True(plan.Recommendations.Sum(x => x.RecommendedInvestment) <= plan.Budget);
+        Assert.True(plan.UnallocatedBudget >= 0m);
+    }
+
+    [Fact]
     public async Task Repository_Should_SaveAndLoad_PlayerFromJson()
     {
         var path = Path.Combine(Path.GetTempPath(), $"autodealer-test-{Guid.NewGuid()}.json");

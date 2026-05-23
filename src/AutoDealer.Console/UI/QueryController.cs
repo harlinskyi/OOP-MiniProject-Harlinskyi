@@ -17,7 +17,10 @@ public static class QueryController
         Console.WriteLine("[3] EV з SOH >= 80");
         Console.WriteLine("[4] Кількість авто по типах");
         Console.WriteLine("[5] Агрегована статистика");
-        Console.Write("Оберіть запит (1-5): ");
+        Console.WriteLine("[6] Портфельний аналіз авто (A)");
+        Console.WriteLine("[7] Кандидати на апгрейд (B)");
+        Console.WriteLine("[8] План реінвестування (C)");
+        Console.Write("Оберіть запит (1-8): ");
 
         var choice = Console.ReadLine() ?? string.Empty;
 
@@ -62,6 +65,47 @@ public static class QueryController
                 Console.WriteLine($"Середня ринкова вартість: {stats.AverageMarketValue:N2} грн");
                 Console.WriteLine($"Макс. ринкова вартість: {stats.MaxMarketValue:N2} грн");
                 Console.WriteLine($"Мін. ринкова вартість: {stats.MinMarketValue:N2} грн");
+                break;
+
+            case "6":
+                var portfolio = await queryService.GetPortfolioEntriesAsync(player.Id, cancellationToken);
+                foreach (var entry in portfolio)
+                {
+                    Console.WriteLine($"- {entry.Model}: Priority={entry.InvestmentPriorityScore:N2}, Volatility={entry.VolatilityScore:N2}, Performance={entry.PerformanceScore:N2}");
+                }
+                break;
+
+            case "7":
+                var candidates = await queryService.GetUpgradeCandidatesAsync(player.Id, 3, cancellationToken);
+                if (!candidates.Any())
+                {
+                    Console.WriteLine("Немає кандидатів на апгрейд за поточними умовами.");
+                    break;
+                }
+
+                foreach (var candidate in candidates)
+                {
+                    Console.WriteLine($"- {candidate.Model}: Priority={candidate.InvestmentPriorityScore:N2}, Performance={candidate.PerformanceScore:N2}");
+                }
+                break;
+
+            case "8":
+                var plan = await queryService.BuildReinvestmentPlanAsync(player.Id, 0.25m, 3, cancellationToken);
+                Console.WriteLine($"Бюджет: {plan.Budget:N2} грн");
+                if (!plan.Recommendations.Any())
+                {
+                    Console.WriteLine("Рекомендації відсутні.");
+                    Console.WriteLine($"Нерозподілений бюджет: {plan.UnallocatedBudget:N2} грн");
+                    break;
+                }
+
+                foreach (var recommendation in plan.Recommendations)
+                {
+                    Console.WriteLine($"- {recommendation.Model}: {recommendation.RecommendedInvestment:N2} грн");
+                    Console.WriteLine($"  Причина: {recommendation.Reason}");
+                }
+
+                Console.WriteLine($"Нерозподілений бюджет: {plan.UnallocatedBudget:N2} грн");
                 break;
 
             default:
