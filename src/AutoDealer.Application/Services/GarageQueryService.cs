@@ -2,6 +2,9 @@ using AutoDealer.Domain;
 
 namespace AutoDealer.Application;
 
+/// <summary>
+/// Read-only запити та агрегати по гаражу гравця.
+/// </summary>
 public class GarageQueryService
 {
     private readonly IPlayerRepository _playerRepository;
@@ -11,6 +14,9 @@ public class GarageQueryService
         _playerRepository = playerRepository;
     }
 
+    /// <summary>
+    /// Повертає авто, відсортовані за ринковою вартістю (від більшої до меншої).
+    /// </summary>
     public async Task<IReadOnlyCollection<Vehicle>> GetVehiclesSortedByMarketValueAsync(Guid playerId, CancellationToken cancellationToken = default)
     {
         var player = await _playerRepository.GetByIdAsync(playerId, cancellationToken);
@@ -19,6 +25,9 @@ public class GarageQueryService
             : player.Garage.OrderByDescending(v => v.CalculateMarketValue()).ToList();
     }
 
+    /// <summary>
+    /// Повертає авто, у яких встановлено щонайменше <paramref name="minParts"/> деталей.
+    /// </summary>
     public async Task<IReadOnlyCollection<Vehicle>> GetVehiclesWithAtLeastPartsAsync(Guid playerId, int minParts, CancellationToken cancellationToken = default)
     {
         var player = await _playerRepository.GetByIdAsync(playerId, cancellationToken);
@@ -27,6 +36,9 @@ public class GarageQueryService
             : player.Garage.Where(v => v.InstalledParts.Count >= minParts).ToList();
     }
 
+    /// <summary>
+    /// Повертає EV-авто з SOH не нижче заданого порогу.
+    /// </summary>
     public async Task<IReadOnlyCollection<Vehicle>> GetElectricVehiclesBySohAsync(Guid playerId, int minSoh, CancellationToken cancellationToken = default)
     {
         var player = await _playerRepository.GetByIdAsync(playerId, cancellationToken);
@@ -40,6 +52,9 @@ public class GarageQueryService
                 .ToList();
     }
 
+    /// <summary>
+    /// Повертає кількість авто у гаражі за типами EV/ICE.
+    /// </summary>
     public async Task<Dictionary<string, int>> GetVehicleCountByTypeAsync(Guid playerId, CancellationToken cancellationToken = default)
     {
         var player = await _playerRepository.GetByIdAsync(playerId, cancellationToken);
@@ -50,6 +65,9 @@ public class GarageQueryService
                 .ToDictionary(g => g.Key, g => g.Count());
     }
 
+    /// <summary>
+    /// Повертає узагальнену статистику по гаражу.
+    /// </summary>
     public async Task<GarageStatistics> GetStatisticsAsync(Guid playerId, CancellationToken cancellationToken = default)
     {
         var player = await _playerRepository.GetByIdAsync(playerId, cancellationToken);
@@ -70,6 +88,9 @@ public class GarageQueryService
     }
 }
 
+/// <summary>
+/// Агрегована статистика гаражу.
+/// </summary>
 public record GarageStatistics(
     int VehiclesCount,
     int TotalInstalledParts,

@@ -2,7 +2,7 @@
 
 Консольний міні-проєкт з ООП (Clean Architecture) для симуляції авторинку.
 
-## Поточний стан (Lab 35 + Lab 36)
+## Поточний стан (Lab 35 + Lab 36 + Lab 37)
 
 - Реалізовано 3 use case: тюнінг, перегони, продаж авто.
 - Додано 5+ бізнес-правил (сумісність деталей, ліміти, внесок, знижка, комісія).
@@ -12,6 +12,8 @@
 - Додано Result-based fault handling (`OperationResult`, `OperationResult<T>`).
 - Додано retry для файлового JSON I/O.
 - Розширено unit/integration тестування та coverage quality gate у CI.
+- Додано Observer (race analytics) та Decorator (repository metrics).
+- Завершено релізний пакет документації для v1.0.0.
 
 ## Структура
 
@@ -39,6 +41,18 @@ dotnet test
 - `docs/test-strategy.md`
 - `docs/test-matrix.md`
 - `TESTING.md`
+
+## Релізна документація v1.0.0
+
+- `USER_GUIDE.md`
+- `DEVELOPER_GUIDE.md`
+- `CHANGELOG.md`
+- `FINAL_REPORT.md`
+- `DEMO.md`
+- `docs/release-plan.md`
+- `docs/syllabus-coverage.md`
+- `docs/defense-qa.md`
+- `docs/presentation-lab37.md`
 
 ## Persistence
 

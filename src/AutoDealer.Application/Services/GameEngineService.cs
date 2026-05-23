@@ -2,10 +2,14 @@ using AutoDealer.Domain;
 
 namespace AutoDealer.Application;
 
+/// <summary>
+/// Оркеструє ключові бізнес-операції гри: тюнінг, перегони та продаж авто.
+/// </summary>
 public class GameEngineService
 {
     private readonly IPlayerRepository _playerRepository;
     private readonly RaceRewardStrategyFactory _raceRewardStrategyFactory;
+    private readonly IReadOnlyCollection<IRaceEventObserver> _raceObservers;
 
     private const decimal RaceEntryFee = 1000m;
     private const decimal SellCommissionRate = 0.07m;
@@ -14,12 +18,17 @@ public class GameEngineService
 
     public GameEngineService(
         IPlayerRepository playerRepository,
-        RaceRewardStrategyFactory raceRewardStrategyFactory)
+        RaceRewardStrategyFactory raceRewardStrategyFactory,
+        IEnumerable<IRaceEventObserver>? raceObservers = null)
     {
         _playerRepository = playerRepository;
         _raceRewardStrategyFactory = raceRewardStrategyFactory;
+        _raceObservers = raceObservers?.ToArray() ?? Array.Empty<IRaceEventObserver>();
     }
 
+    /// <summary>
+    /// Завантажує стан гравців із persistence.
+    /// </summary>
     public async Task LoadPlayersAsync(CancellationToken cancellationToken = default)
     {
         await _playerRepository.LoadAsync(cancellationToken);
@@ -45,20 +54,16 @@ public class GameEngineService
         decimal multiplier,
         CancellationToken cancellationToken = default)
     {
-        var player = await _playerRepository.GetByIdAsync(playerId, cancellationToken);
-        if (player == null)
+        var contextResult = await TryGetPlayerAndVehicleAsync(playerId, vehicleId, cancellationToken);
+        if (!contextResult.IsSuccess)
         {
-            return OperationResult.Failure("Гравця не знайдено.");
+            return OperationResult.Failure(contextResult.Message);
         }
+
+        var (player, vehicle) = contextResult.Value;
 
         try
         {
-            var vehicle = player.Garage.FirstOrDefault(v => v.Id == vehicleId);
-            if (vehicle == null)
-            {
-                return OperationResult.Failure("Автомобіль не знайдено в гаражі.");
-            }
-
             if (multiplier >= 1.5m && vehicle.GetPerformanceScore() < 2.5)
             {
                 return OperationResult.Failure("Преміум-деталі доступні лише для авто з продуктивністю від 2.5.");
@@ -92,17 +97,13 @@ public class GameEngineService
         Guid vehicleId,
         CancellationToken cancellationToken = default)
     {
-        var player = await _playerRepository.GetByIdAsync(playerId, cancellationToken);
-        if (player == null)
+        var contextResult = await TryGetPlayerAndVehicleAsync(playerId, vehicleId, cancellationToken);
+        if (!contextResult.IsSuccess)
         {
-            return OperationResult<decimal>.Failure("Гравця не знайдено.");
+            return OperationResult<decimal>.Failure(contextResult.Message);
         }
 
-        var vehicle = player.Garage.FirstOrDefault(v => v.Id == vehicleId);
-        if (vehicle == null)
-        {
-            return OperationResult<decimal>.Failure("Автомобіль не знайдено в гаражі.");
-        }
+        var (player, vehicle) = contextResult.Value;
 
         try
         {
@@ -119,6 +120,7 @@ public class GameEngineService
         player.EarnMoney(prizeEarned);
         player.RegisterRaceCompleted();
         await _playerRepository.SaveAsync(player, cancellationToken);
+        await NotifyRaceCompletedAsync(player, vehicle, prizeEarned, cancellationToken);
 
         var message = $"Заїзд завершено! Внесок: {RaceEntryFee:N2} грн. Поточний баланс: {player.Balance:N2} грн.";
         return OperationResult<decimal>.Success(prizeEarned, message);
@@ -138,17 +140,13 @@ public class GameEngineService
         Guid vehicleId,
         CancellationToken cancellationToken = default)
     {
-        var player = await _playerRepository.GetByIdAsync(playerId, cancellationToken);
-        if (player == null)
+        var contextResult = await TryGetPlayerAndVehicleAsync(playerId, vehicleId, cancellationToken);
+        if (!contextResult.IsSuccess)
         {
-            return OperationResult<decimal>.Failure("Гравця не знайдено.");
+            return OperationResult<decimal>.Failure(contextResult.Message);
         }
 
-        var vehicle = player.Garage.FirstOrDefault(v => v.Id == vehicleId);
-        if (vehicle == null)
-        {
-            return OperationResult<decimal>.Failure("Автомобіль не знайдено в гаражі.");
-        }
+        var (player, vehicle) = contextResult.Value;
 
         var gross = vehicle.CalculateMarketValue();
         var net = decimal.Round(gross * (1 - SellCommissionRate), 2, MidpointRounding.AwayFromZero);
@@ -159,5 +157,46 @@ public class GameEngineService
         await _playerRepository.SaveAsync(player, cancellationToken);
 
         return OperationResult<decimal>.Success(finalAmount, $"Авто продано. Комісія: {SellCommissionRate:P0}. Виплата: {finalAmount:N2} грн.");
+    }
+
+    private async Task<OperationResult<(Player Player, Vehicle Vehicle)>> TryGetPlayerAndVehicleAsync(
+        Guid playerId,
+        Guid vehicleId,
+        CancellationToken cancellationToken)
+    {
+        var player = await _playerRepository.GetByIdAsync(playerId, cancellationToken);
+        if (player == null)
+        {
+            return OperationResult<(Player Player, Vehicle Vehicle)>.Failure("Гравця не знайдено.");
+        }
+
+        var vehicle = player.Garage.FirstOrDefault(v => v.Id == vehicleId);
+        if (vehicle == null)
+        {
+            return OperationResult<(Player Player, Vehicle Vehicle)>.Failure("Автомобіль не знайдено в гаражі.");
+        }
+
+        return OperationResult<(Player Player, Vehicle Vehicle)>.Success((player, vehicle), "OK");
+    }
+
+    private async Task NotifyRaceCompletedAsync(Player player, Vehicle vehicle, decimal prizeEarned, CancellationToken cancellationToken)
+    {
+        if (_raceObservers.Count == 0)
+        {
+            return;
+        }
+
+        var raceEvent = new RaceCompletedEvent(player, vehicle, prizeEarned, DateTime.UtcNow);
+        foreach (var observer in _raceObservers)
+        {
+            try
+            {
+                await observer.OnRaceCompletedAsync(raceEvent, cancellationToken);
+            }
+            catch
+            {
+                // Відмова окремого спостерігача не повинна ламати бізнес-операцію.
+            }
+        }
     }
 }

@@ -12,12 +12,14 @@ namespace AutoDealer.ConsoleApp
             Console.OutputEncoding = System.Text.Encoding.UTF8;
             Console.InputEncoding = System.Text.Encoding.UTF8;
 
-            IPlayerRepository playerRepository = new InMemoryPlayerRepository();
+            var raceObserver = new InMemoryRaceAnalyticsObserver();
+            var metricsRepository = new RepositoryMetricsDecorator(new InMemoryPlayerRepository());
+            IPlayerRepository playerRepository = metricsRepository;
             var raceStrategyFactory = new RaceRewardStrategyFactory(
                 new ElectricRaceRewardStrategy(),
                 new IceRaceRewardStrategy());
 
-            var gameService = new GameEngineService(playerRepository, raceStrategyFactory);
+            var gameService = new GameEngineService(playerRepository, raceStrategyFactory, new[] { raceObserver });
             var queryService = new GarageQueryService(playerRepository);
 
             var loadedPlayers = await playerRepository.LoadAsync();
@@ -72,6 +74,7 @@ namespace AutoDealer.ConsoleApp
                     case "6":
                         keepRunning = false;
                         ConsoleRenderer.ShowGoodbyeMessage();
+                        PrintSessionSummary(metricsRepository, raceObserver);
                         break;
 
                     default:
@@ -79,6 +82,21 @@ namespace AutoDealer.ConsoleApp
                         break;
                 }
             }
+        }
+
+        private static void PrintSessionSummary(
+            RepositoryMetricsDecorator metricsRepository,
+            InMemoryRaceAnalyticsObserver raceObserver)
+        {
+            var snapshot = metricsRepository.GetSnapshot();
+
+            Console.ForegroundColor = ConsoleColor.DarkGray;
+            Console.WriteLine();
+            Console.WriteLine("--- Session Metrics ---");
+            Console.WriteLine($"Repository calls: GetById={snapshot.GetByIdCalls}, GetAll={snapshot.GetAllCalls}, Save={snapshot.SaveCalls}, Load={snapshot.LoadCalls}");
+            Console.WriteLine($"Repository timing: total={snapshot.TotalElapsedMilliseconds:N2} ms, avg={snapshot.AverageCallMilliseconds:N3} ms");
+            Console.WriteLine($"Race analytics: total races={raceObserver.TotalRaces}, total prize={raceObserver.TotalPrize:N2} грн");
+            Console.ResetColor();
         }
     }
 }
