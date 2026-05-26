@@ -7,7 +7,7 @@ namespace AutoDealer.ConsoleApp.UI
 {
     public static class UpgradeController
     {
-        public static void Execute(Player player, GameEngineService service)
+        public static async Task ExecuteAsync(Player player, GameEngineService service, CancellationToken cancellationToken = default)
         {
             Console.Clear();
             Console.ForegroundColor = ConsoleColor.Cyan;
@@ -63,24 +63,24 @@ namespace AutoDealer.ConsoleApp.UI
             }
             var selectedPart = availableParts[partIndex - 1];
 
-            bool isSuccess = service.TryUpgradeVehicle(
+            var result = await service.TryUpgradeVehicleAsync(
                 player.Id,
                 selectedVehicle.Id,
                 selectedPart.Name,
                 selectedPart.Cost,
                 selectedPart.Multiplier,
-                out string resultMessage
+                cancellationToken
             );
 
-            if (isSuccess)
+            if (result.IsSuccess)
             {
-                ConsoleRenderer.ShowSuccess(resultMessage);
+                ConsoleRenderer.ShowSuccess(result.Message);
                 Console.ForegroundColor = ConsoleColor.Green;
                 Console.WriteLine($"Нова ринкова ціна авто становить: {selectedVehicle.CalculateMarketValue():N2} грн!");
             }
             else
             {
-                ConsoleRenderer.ShowError(resultMessage);
+                ConsoleRenderer.ShowError(result.Message);
             }
 
             Console.ForegroundColor = ConsoleColor.DarkGray;

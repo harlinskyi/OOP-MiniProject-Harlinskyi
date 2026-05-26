@@ -34,11 +34,13 @@ namespace AutoDealer.ConsoleApp.UI
             Console.WriteLine(" ДОСТУПНІ ДІЇ:");
             Console.ForegroundColor = ConsoleColor.White;
             Console.WriteLine(" [1] Переглянути гараж та оціночну вартість авто");
-            Console.WriteLine(" [2] Модифікувати автомобіль (Встановити деталь) 🔧");
-            Console.WriteLine(" [3] Взяти участь у перегонах (Заробити гроші) 🏁"); // Новий пункт
-            Console.WriteLine(" [4] Вийти з гри");
+            Console.WriteLine(" [2] Модифікувати автомобіль (Встановити деталь)");
+            Console.WriteLine(" [3] Взяти участь у перегонах (Заробити гроші)");
+            Console.WriteLine(" [4] Гараж та статистика");
+            Console.WriteLine(" [5] Продати автомобіль");
+            Console.WriteLine(" [6] Вийти з гри");
             Console.WriteLine("--------------------------------------------------");
-            Console.Write("Оберіть варіант (1-4): ");
+            Console.Write("Оберіть варіант (1-6): ");
             Console.ResetColor();
         }
 

@@ -5,7 +5,7 @@ namespace AutoDealer.Infrastructure.Persistence
 {
     public static class InMemoryDataSeeder
     {
-        public static Guid SeedDemoData(IPlayerRepository repo)
+        public static async Task<Guid> SeedDemoDataAsync(IPlayerRepository repo, CancellationToken cancellationToken = default)
         {
             var player = new Player("Кирило Русланович", 600000m);
             var megane = new IceVehicle("Renault Megane 3", 260000m, engineVolumeCc: 1598);
@@ -14,7 +14,7 @@ namespace AutoDealer.Infrastructure.Persistence
             player.BuyVehicle(megane);
             player.BuyVehicle(leaf);
 
-            repo.Save(player);
+            await repo.SaveAsync(player, cancellationToken);
             return player.Id;
         }
     }

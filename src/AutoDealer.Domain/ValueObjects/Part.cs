@@ -9,7 +9,7 @@ public class Part
     public Part(string name, decimal cost, decimal valueMultiplier)
     {
         if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Назва деталі не може бути порожньою.");
-        if (cost < 0) throw new ArgumentException("Вартість не може бути від'ємною.");
+        if (cost <= 0) throw new ArgumentException("Вартість має бути більшою за 0.");
         if (valueMultiplier < 1.0m) throw new ArgumentException("Мультиплікатор не може бути меншим за 1.0.");
 
         Name = name;

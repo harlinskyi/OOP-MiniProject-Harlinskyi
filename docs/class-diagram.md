@@ -1,118 +1,89 @@
+```mermaid
 classDiagram
+	direction LR
 
-&#x20;   direction UB
+	class Vehicle {
+		<<abstract>>
+		+Guid Id
+		+string Model
+		+decimal BasePrice
+		+IReadOnlyCollection~Part~ InstalledParts
+		+InstallPart(Part)
+		+CalculateMarketValue() decimal
+		+GetPerformanceScore() double
+	}
 
-&#x20;   
+	class IceVehicle {
+		+int EngineVolumeCc
+	}
 
-&#x20;   class Vehicle {
+	class ElectricVehicle {
+		+int BatteryStateOfHealth
+	}
 
-&#x20;       <<Abstract>>
+	class Part {
+		+string Name
+		+decimal Cost
+		+decimal ValueMultiplier
+	}
 
-&#x20;       +Guid Id
+	class Player {
+		+Guid Id
+		+string Name
+		+decimal Balance
+		+int RacesCompleted
+		+int UpgradesCompleted
+		+BuyVehicle(Vehicle)
+		+UpgradeVehicle(Guid, Part, decimal)
+		+SellVehicle(Guid, decimal)
+	}
 
-&#x20;       +string Model
+	class IPlayerRepository {
+		<<interface>>
+		+GetByIdAsync(Guid) Task~Player?~
+		+GetAllAsync() Task~IReadOnlyCollection~Player~~
+		+SaveAsync(Player) Task
+		+LoadAsync() Task~IReadOnlyCollection~Player~~
+	}
 
-&#x20;       +decimal BasePrice
+	class InMemoryPlayerRepository {
+		-Dictionary~Guid, Player~ storage
+		+SaveAsync(Player)
+		+LoadAsync()
+	}
 
-&#x20;       +List\~Part\~ InstalledParts
+	class GameEngineService {
+		+TryUpgradeVehicleAsync(...) Task
+		+TryParticipateInRaceAsync(...) Task
+		+TrySellVehicleAsync(...) Task
+	}
 
-&#x20;       +decimal CalculateMarketValue()\*
+	class IRaceRewardStrategy {
+		<<interface>>
+		+CalculatePrize(Vehicle) decimal
+	}
 
-&#x20;       +InstallPart(Part part)
+	class ElectricRaceRewardStrategy
+	class IceRaceRewardStrategy
+	class RaceRewardStrategyFactory
 
-&#x20;   }
+	class GarageQueryService {
+		+GetVehiclesSortedByMarketValueAsync()
+		+GetVehiclesWithAtLeastPartsAsync()
+		+GetElectricVehiclesBySohAsync()
+		+GetVehicleCountByTypeAsync()
+		+GetStatisticsAsync()
+	}
 
-&#x20;   
-
-&#x20;   class IceVehicle {
-
-&#x20;       +int EngineVolumeCc
-
-&#x20;       +decimal CalculateMarketValue()
-
-&#x20;   }
-
-&#x20;   
-
-&#x20;   class ElectricVehicle {
-
-&#x20;       +int BatteryStateOfHealth
-
-&#x20;       +decimal CalculateMarketValue()
-
-&#x20;   }
-
-&#x20;   
-
-&#x20;   class Part {
-
-&#x20;       +string Name
-
-&#x20;       +decimal Cost
-
-&#x20;       +decimal ValueMultiplier
-
-&#x20;   }
-
-&#x20;   
-
-&#x20;   class Player {
-
-&#x20;       +Guid Id
-
-&#x20;       +string Name
-
-&#x20;       +decimal Balance
-
-&#x20;       +List\~Vehicle\~ Garage
-
-&#x20;       +BuyVehicle(Vehicle vehicle)
-
-&#x20;       +AddPartToVehicle(Guid vehicleId, Part part)
-
-&#x20;   }
-
-&#x20;   
-
-&#x20;   class IPlayerRepository {
-
-&#x20;       <<Interface>>
-
-&#x20;       +GetById(Guid id) Player
-
-&#x20;       +Save(Player player)
-
-&#x20;   }
-
-&#x20;   
-
-&#x20;   class InMemoryPlayerRepository {
-
-&#x20;       -Dictionary\~Guid, Player\~ \_storage
-
-&#x20;   }
-
-&#x20;   
-
-&#x20;   class GameEngineService {
-
-&#x20;       -IPlayerRepository \_playerRepo
-
-&#x20;       +UpgradePlayerVehicle(Guid playerId, Guid vehicleId, Part part) bool
-
-&#x20;   }
-
-&#x20;   
-
-&#x20;   Vehicle <|-- IceVehicle
-
-&#x20;   Vehicle <|-- ElectricVehicle
-
-&#x20;   Vehicle \*--> Part
-
-&#x20;   Player \*--> Vehicle
-
-&#x20;   IPlayerRepository <|.. InMemoryPlayerRepository
-
-&#x20;   GameEngineService --> IPlayerRepository
-
+	Vehicle <|-- IceVehicle
+	Vehicle <|-- ElectricVehicle
+	Vehicle *-- Part
+	Player *-- Vehicle
+	IPlayerRepository <|.. InMemoryPlayerRepository
+	GameEngineService --> IPlayerRepository
+	GameEngineService --> RaceRewardStrategyFactory
+	IRaceRewardStrategy <|.. ElectricRaceRewardStrategy
+	IRaceRewardStrategy <|.. IceRaceRewardStrategy
+	RaceRewardStrategyFactory --> IRaceRewardStrategy
+	GarageQueryService --> IPlayerRepository
+```

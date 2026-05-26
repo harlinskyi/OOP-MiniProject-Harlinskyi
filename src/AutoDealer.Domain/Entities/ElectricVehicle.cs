@@ -4,22 +4,24 @@ public class ElectricVehicle : Vehicle
 {
     public int BatteryStateOfHealth { get; } // SOH у відсотках
 
-    public ElectricVehicle(string model, decimal basePrice, int batterySoh) : base(model, basePrice)
+    public ElectricVehicle(string model, decimal basePrice, int batterySoh, Guid? id = null) : base(model, basePrice, id)
     {
         if (batterySoh is < 0 or > 100) throw new ArgumentException("SOH має бути між 0 та 100.");
         BatteryStateOfHealth = batterySoh;
     }
 
+    protected override bool CanInstallPart(string partName)
+    {
+        return !partName.Contains("Турбо", StringComparison.OrdinalIgnoreCase);
+    }
+
     public override decimal CalculateMarketValue()
     {
-        // Електромобіль сильно залежить від стану батареї
-        decimal partsBonus = InstalledParts.Sum(p => p.Cost * p.ValueMultiplier);
-        return (BasePrice * (BatteryStateOfHealth / 100.0m)) + partsBonus;
+        return (BasePrice * (BatteryStateOfHealth / 100.0m)) + CalculateTuningValue();
     }
 
     public override double GetPerformanceScore()
     {
-        // Електромобіль має миттєвий крутний момент, але ефективність падає, якщо низький SOH
         double partsBonus = InstalledParts.Count * 2.0;
         return (2.0 * (BatteryStateOfHealth / 100.0)) + partsBonus;
     }
